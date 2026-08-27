@@ -2,10 +2,18 @@ from fastapi import FastAPI, Request, Form
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from utils import ALERTS_TEMPLATES, valid_url
-import requests
-
+import httpx
 
 app = FastAPI()
+
+# Create and manage a shared async HTTP client for connection pooling
+@app.on_event("startup")
+async def startup_event():
+    app.state.http_client = httpx.AsyncClient(timeout=10.0)
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    await app.state.http_client.aclose()
 
 templates = Jinja2Templates(directory="templates/", autoescape=False)
 
@@ -16,7 +24,7 @@ def start_page(request: Request):
 
 
 @app.post("/", response_class=HTMLResponse)
-def unshorten(request: Request, url: str = Form("")):
+async def unshorten(request: Request, url: str = Form("")):
     if not valid_url(url):
         return templates.TemplateResponse(
             "index.html",
@@ -27,10 +35,10 @@ def unshorten(request: Request, url: str = Form("")):
         )
 
     try:
-        session = requests.Session()
-        response = session.head(url, allow_redirects=True)
+        # Reuse the shared async HTTP client to avoid blocking the event loop
+        response = await app.state.http_client.head(url, follow_redirects=True)
         if response.status_code == 200:
-            link = response.url
+            link = str(response.url)
             return templates.TemplateResponse(
                 "index.html",
                 context={
