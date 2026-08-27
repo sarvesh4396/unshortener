@@ -67,18 +67,17 @@ ALERTS_TEMPLATES = {
 """,
 }
 
+# Precompiled URL regex (compiled once for performance)
+_re_exp = (
+    "((http|https)://)(www.)?"
+    + "[a-zA-Z0-9@:%._\\+~#?&//=]"
+    + "{2,256}\\.[a-z]"
+    + "{2,6}\\b([-a-zA-Z0-9@:%"
+    + "._\\+~#?&//=]*)"
+)
+URL_RE = re.compile(_re_exp)
+
 
 def valid_url(url):
-
-    # Regex taken from google
-    re_exp = (
-        "((http|https)://)(www.)?"
-        + "[a-zA-Z0-9@:%._\\+~#?&//=]"
-        + "{2,256}\\.[a-z]"
-        + "{2,6}\\b([-a-zA-Z0-9@:%"
-        + "._\\+~#?&//=]*)"
-    )
-    exp = re.compile(re_exp)
-    if re.search(exp, url):
-        return True
-    return False
+    """Return True if url matches the precompiled URL_RE."""
+    return bool(URL_RE.search(url))
